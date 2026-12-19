@@ -54,7 +54,7 @@ def main():
         else:
             failed.append(sid)
         time.sleep(3)
-    data = {"updated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "series": series}
+    data = {"updated": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), "stale": failed, "series": series}  # stale＝這次沒抓到、沿用舊資料的序列
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = html[:m.start(2)] + blob + html[m.end(2):]
     open(HTML, "w", encoding="utf-8").write(html)
