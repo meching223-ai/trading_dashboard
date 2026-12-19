@@ -16,7 +16,7 @@ def fetch(sid):
     extra = "&fq=Monthly&fam=eop" if sid in ("DFEDTARU", "DFEDTARL") else ""  # 日資料取月底值
     url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}&cosd={START}{extra}"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 macro-dashboard"})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=20) as r:
         text = r.read().decode("utf-8")
     d, v = [], []
     for line in text.strip().splitlines()[1:]:
@@ -45,11 +45,11 @@ def main():
         for attempt in range(4):
             try:
                 series[sid] = fetch(sid)
-                print(f"[{i+1}/{len(SERIES)}] {sid} OK  最新 {series[sid]['d'][-1]}")
+                print(f"[{i+1}/{len(SERIES)}] {sid} OK  最新 {series[sid]['d'][-1]}", flush=True)
                 break
             except Exception as e:
                 wait = 8 * (attempt + 1)
-                print(f"  {sid} 失敗（{e}），{wait} 秒後重試")
+                print(f"  {sid} 失敗（{e}），{wait} 秒後重試", flush=True)
                 time.sleep(wait)
         else:
             failed.append(sid)

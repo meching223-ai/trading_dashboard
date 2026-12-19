@@ -14,7 +14,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: 抓取最新資料
-        run: python update_data.py
+        run: python -u update_data.py
+        timeout-minutes: 30
       - name: 提交變更
         run: |
           git config user.name "github-actions[bot]"

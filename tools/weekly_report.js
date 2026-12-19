@@ -1,0 +1,46 @@
+// 產生「美國經濟概況與投資觀察」週報的 Email HTML。
+// 用法：node tools/weekly_report.js <index.html 路徑> <網站網址> > report.html
+// 需要 playwright 與 Chrome（雲端排程環境已內建）。
+const path = require('path');
+let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node-tools/node_modules/playwright'); }
+(async () => {
+  const file = path.resolve(process.argv[2] || 'index.html');
+  const site = process.argv[3] || '';
+  const b = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const p = await b.newPage();
+  await p.goto('file://' + file);
+  await p.waitForTimeout(500);
+  const r = await p.evaluate(() => {
+    const o = document.getElementById('p-outlook');
+    const txt = s => (s || '').replace(/\s+/g, ' ').trim();
+    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const stage = txt(o.querySelector('.stage .big')?.textContent);
+    const sdesc = txt(o.querySelector('.stage .big')?.nextElementSibling?.innerText);
+    const boxes = [...o.querySelectorAll('.obox')].map(bx => {
+      const h = txt(bx.querySelector('h3')?.textContent);
+      let body = '';
+      bx.querySelectorAll(':scope > p, :scope > ul > li, :scope table tbody tr').forEach(n => {
+        if (n.tagName === 'TR') { const c = [...n.cells].map(x => txt(x.innerText)); body += `<tr><td style="padding:4px 8px;border-bottom:1px solid #e5e7eb;white-space:nowrap"><b>${esc(c[0])}</b></td><td style="padding:4px 8px;border-bottom:1px solid #e5e7eb;white-space:nowrap">${esc(c[1])}</td><td style="padding:4px 8px;border-bottom:1px solid #e5e7eb">${esc(c[2])}</td></tr>`; }
+        else if (n.tagName === 'LI') body += `<li style="margin:0 0 6px">${esc(txt(n.innerText))}</li>`;
+        else body += `<p style="margin:0 0 8px">${esc(txt(n.innerText))}</p>`;
+      });
+      if (body.includes('<tr>')) body = body.replace(/(<tr>[\s\S]*<\/tr>)/, '<table style="border-collapse:collapse;width:100%;font-size:13px;margin:0 0 8px">$1</table>');
+      if (body.includes('<li')) body = body.replace(/(<li[\s\S]*<\/li>)/, '<ul style="padding-left:18px;margin:0">$1</ul>');
+      return { h, body };
+    });
+    const disc = txt(o.querySelector('.disc')?.innerText);
+    const updated = txt(document.getElementById('meta')?.textContent);
+    return { stage, sdesc, boxes, disc, updated };
+  });
+  await b.close();
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const html = `<div style="font-family:'Microsoft JhengHei','PingFang TC',Arial,sans-serif;font-size:14px;line-height:1.7;color:#191919;max-width:720px">
+<h2 style="margin:0 0 4px">📝 美國經濟概況與投資觀察｜週報</h2>
+<div style="color:#666;font-size:12px;margin-bottom:10px">${esc(r.updated)}</div>
+${site ? `<p style="margin:0 0 12px">完整儀表板：<a href="${esc(site)}">${esc(site)}</a></p>` : ''}
+<div style="background:#fff7e0;border:1px solid #f2c94c;border-radius:8px;padding:10px 12px;margin-bottom:14px"><div style="font-size:12px;color:#666">目前景氣階段判斷</div><div style="font-size:20px;font-weight:700">${esc(r.stage)}</div><div style="font-size:13px">${esc(r.sdesc)}</div></div>
+${r.boxes.map(x => `<h3 style="margin:16px 0 6px;font-size:16px">${esc(x.h)}</h3>${x.body}`).join('\n')}
+<p style="font-size:12px;color:#777;margin-top:16px">${esc(r.disc)}</p>
+</div>`;
+  process.stdout.write(html);
+})();
