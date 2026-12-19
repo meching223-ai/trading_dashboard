@@ -91,6 +91,23 @@ section.panel>p.desc{margin:6px 0 12px;color:var(--text-secondary);font-size:13p
 table.dt{border-collapse:collapse;width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
 table.dt th,table.dt td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:right}
 table.dt th:first-child,table.dt td:first-child{text-align:left}
+.outlook h2{margin:0 0 4px;font-size:18px}
+.outlook .stamp{color:var(--text-muted);font-size:12px;margin-bottom:12px}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
+.obox{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.obox h3{margin:0 0 8px;font-size:15px}
+.obox p,.obox li{font-size:13.5px;line-height:1.75;margin:0 0 6px}
+.obox ul{margin:0;padding-left:18px}
+.stage{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.stage .big{font-size:22px;font-weight:800}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:220px;font-size:11.5px;text-align:center}
+.quad div{border:1px solid var(--line);border-radius:6px;padding:6px 4px;color:var(--text-secondary)}
+.quad div.on{border-color:var(--warning);color:var(--text-primary);background:color-mix(in srgb,var(--warning) 18%,transparent);font-weight:700}
+table.at{border-collapse:collapse;width:100%;font-size:13px}
+table.at td,table.at th{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top;line-height:1.6}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.risk-hi{color:var(--critical)}.risk-md{color:var(--warning)}.risk-lo{color:var(--good)}
+.disc{font-size:12px;color:var(--text-muted);margin-top:12px;line-height:1.7}
 footer{color:var(--text-muted);font-size:12px;padding:6px 28px 30px;line-height:1.7}
 @media (max-width:900px){.flow{display:flex;flex-direction:column}.flow svg.edges{display:none}}
 </style>
@@ -101,7 +118,7 @@ footer{color:var(--text-muted);font-size:12px;padding:6px 28px 30px;line-height:
   <div class="meta" id="meta"></div>
   <div class="spacer"></div>
   <nav class="jump">
-    <a href="#p-house">①不動產</a><a href="#p-profit">②企業獲利</a><a href="#p-cons">③消費</a><a href="#p-emp">④就業</a><a href="#p-infl">⑤通膨</a><a href="#p-fed">央行利率</a>
+    <a href="#p-outlook">經濟概況與建議</a><a href="#p-house">①不動產</a><a href="#p-profit">②企業獲利</a><a href="#p-cons">③消費</a><a href="#p-emp">④就業</a><a href="#p-infl">⑤通膨</a><a href="#p-fed">央行利率</a>
   </nav>
   <button id="themeBtn" type="button">切換亮/暗色</button>
 </header>
@@ -118,6 +135,7 @@ footer{color:var(--text-muted);font-size:12px;padding:6px 28px 30px;line-height:
   <span>趨勢＝近期均值 vs 前期均值（月資料：近3月 vs 前3月；週資料：近4週 vs 一季前；季資料：最新 vs 兩季前）</span>
   <span>位置條＝最新值落在近10年高低區間的哪裡（0%=最低，100%=最高）</span>
 </div>
+<section class="panel outlook" id="p-outlook"></section>
 <div id="panels"></div>
 <footer>
   資料來源：美國聖路易聯邦準備銀行 FRED（Federal Reserve Economic Data）。標示「替代指標」者為原流程圖指標已停止發布或非公開資料時改用的最接近序列。
@@ -531,10 +549,91 @@ document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.getElementById('modal').classList.remove('open');});
 document.getElementById('themeBtn').addEventListener('click',()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light';});
 
+
+/* ---------- 經濟概況與建議（依最新數據自動產生） ---------- */
+function L(id){ const st=STATE[id]; if(!st) return null; const t=st.t, n=t.v.length; return {v:t.v[n-1], prev:t.v[n-2], d:t.d[n-1], f:t.f, sig:st.sig, t}; }
+function f1(x,d=1){ return fmt(x,d); }
+function PR(id){ return STATE[id]?Math.round(pctRank(STATE[id].t).p*100):'—'; }
+function ago(t,k){ const n=t.v.length; return t.v[Math.max(0,n-1-k)]; }
+function sahm(){ const t=transform('UNRATE','level'); if(!t) return null; const v=t.v, n=v.length; const ma=i=>(v[i]+v[i-1]+v[i-2])/3;
+  const cur=ma(n-1); let mn=1e9; for(let i=n-13;i<n-1;i++) if(i>=2) mn=Math.min(mn,ma(i)); return cur-mn; }
+function renderOutlook(){
+  const box=document.getElementById('p-outlook');
+  const Pv={}; PANELS.forEach(p=>Pv[p.id]=p._verdict);
+  // 成長面分數：①②③④ 的 growth 類指標
+  let gu=0,gd=0,gn=0; ['p-house','p-profit','p-cons','p-emp'].forEach(id=>{const r=Pv[id]; if(!r) return; gu+=r.up; gd+=r.dn; gn+=r.gr.length;});
+  const gScore=gn?(gu-gd)/gn:0;
+  const cpi=L('cpi'), core=L('core'), ppi=L('ppi4'), un=L('unrate'), nfp=L('payems'), icsa=L('icsa'), sent=L('sent'), retail=L('retail'), dpi=L('dpi'),
+        mort=L('mort'), houst=L('houst'), permit=L('permit'), exist=L('exist'), cp=L('cp'), ip=L('ip'), cu=L('cu'), fedu=L('fedu'), effr=L('effr'), real=L('real'), isr=L('isr'), m2=L('m2'), ulc=L('ulc');
+  const lo=transform('DFEDTARL','level'); const fedLo=lo?lo.v[lo.v.length-1]:null;
+  const inflHot=(cpi&&cpi.v>3)||(core&&core.v>3); const inflTrendUp=[cpi,core,ppi].filter(x=>x&&x.sig.score>0).length>=2 || (cpi&&cpi.sig.score>0&&ppi&&ppi.sig.score>0);
+  const inflUp = inflHot || inflTrendUp;
+  const growthUp = gScore>0.05;
+  let stage, sdesc, q;
+  if(growthUp&&!inflUp){stage='復甦／溫和擴張';q=0;sdesc='成長動能改善、通膨壓力不大，屬於對風險資產較友善的「金髮女孩」環境。';}
+  else if(growthUp&&inflUp){stage='擴張後期／過熱';q=1;sdesc='經濟仍有動能，但物價壓力偏高，聯準會傾向維持或提高利率，景氣容易進入「升息壓縮估值」的階段。';}
+  else if(!growthUp&&inflUp){stage='停滯性通膨風險';q=2;sdesc='成長動能分歧或轉弱，但通膨仍高於目標，央行難以降息救經濟，是資產配置最棘手的環境。';}
+  else {stage='放緩／衰退';q=3;sdesc='成長轉弱且通膨降溫，市場通常開始預期降息，防禦型資產與長天期債券相對受惠。';}
+  const fedDir=(Pv['p-fed']&&Pv['p-fed'].v)||'';
+  const sh=sahm();
+  // ---- 概況文字 ----
+  const para=[];
+  para.push(`<p><b>就業：</b>失業率 ${f1(un.v)}%，初領失業金 ${f1(icsa.v,0)} 千人（近10年 ${PR('icsa')}% 位置），非農就業月增 ${f1(nfp.v,0)} 千人、失業持續週數 ${f1(L('uempmed').v)} 週。${icsa.v<250&&nfp.v<75?'裁員不多但企業也不太招人，勞動市場呈現「低裁員、低雇用」的降溫狀態。':icsa.v>=250?'失業金申請偏高，裁員壓力正在浮現。':'招聘仍穩，勞動市場維持健康。'}Sahm 衰退指標 ${f1(sh,2)} 個百分點（≥0.5 為衰退警訊）。</p>`);
+  para.push(`<p><b>通膨：</b>CPI 年增 ${f1(cpi.v)}%、核心 CPI ${f1(core.v)}%，仍高於聯準會 2% 目標；生產端 PPI 年增 ${f1(ppi.v)}%、商品價格年增 ${f1(L('crb').v)}%，上游成本壓力${ppi.sig.score>0?'正在升溫，可能在未來幾個月傳導到 CPI':'有所緩和'}。</p>`);
+  para.push(`<p><b>利率：</b>聯準會目標利率 ${f1(fedLo,2)}–${f1(fedu.v,2)}%，目前為「${fedDir.replace(/（.*）/,'')}」；扣除通膨後的實質政策利率約 ${f1(real.v,2)}%，${real.v>1?'屬於偏緊':real.v>0?'只是略為正值，政策並不算真正緊縮':'為負值，政策仍偏寬鬆'}。30 年房貸利率 ${f1(mort.v,2)}%，落在近 10 年 ${PR('mort')}% 的位置。</p>`);
+  para.push(`<p><b>房市：</b>${mort.v>6?'高房貸利率壓抑需求，':''}成屋銷售年率 ${f1(exist.v,2)} 百萬戶、建築許可 ${f1(permit.v,0)} 千戶、新屋開工 ${f1(houst.v,0)} 千戶，營建支出年增 ${f1(L('cons').v)}%；六項指標中 ${Pv['p-house'].dn} 項轉弱、${Pv['p-house'].up} 項改善。${Pv['p-house'].dn>Pv['p-house'].up?'不動產循環處於收縮段，通常要等利率明顯回落才會重新啟動。':'不動產循環已有止穩跡象。'}</p>`);
+  para.push(`<p><b>企業與消費：</b>企業稅後獲利年增 ${f1(cp.v)}%、工業生產年增 ${f1(ip.v)}%，${cp.v>5?'獲利面仍強':cp.v>0?'獲利溫和成長':'獲利已經衰退'}；但單位勞工成本年增 ${f1(ulc.v)}%、生產力 ${f1(L('prod').v)}%，利潤率有被成本侵蝕的壓力。消費端實質零售年增 ${f1(retail.v)}%、可支配所得年增 ${f1(dpi.v)}%（${dpi.v>cpi.v?'高於 CPI，實質購買力仍正成長':'低於 CPI，實質購買力在縮水'}），密西根消費者信心 ${f1(sent.v)}，落在近 10 年 ${PR('sent')}% 的位置${PR('sent')<25?'，民眾對物價與前景相當悲觀':''}。</p>`);
+  // ---- 資產含義 ----
+  const AM={
+   0:[['美股','偏多','成長改善、通膨溫和時，景氣循環股與成長股通常表現較好。'],['美債','中性','殖利率可能小幅上升，中短天期較穩。'],['美元','中性','視其他經濟體相對強弱而定。'],['商品／黃金','中性','需求回升支撐工業商品。'],['房地產／REITs','偏多','利率穩定、需求回升有利房市。']],
+   1:[['美股','中性','獲利仍佳，但升息與高利率壓縮估值；偏重價值、能源、原物料與具定價能力的企業，對高本益比成長股保守。'],['美債','偏空長天期','通膨與升息不利長債；短天期公債、浮動利率或貨幣市場基金可鎖住較高利息且波動小。'],['美元','偏多','利率較高、聯準會偏鷹通常支撐美元。'],['商品／黃金','偏多','上游價格升溫期，商品與抗通膨資產（如 TIPS）較有表現空間。'],['房地產／REITs','偏空','高房貸利率壓抑交易與建案，對利率敏感。']],
+   2:[['美股','偏空','成長放緩又無法降息，企業利潤率受壓；若要持有，偏向必需消費、醫療、公用事業等防禦型與高股息。'],['美債','短債優先','短天期公債收益佳且風險低；長債要等通膨確認回落、央行轉向降息才較有利。'],['美元','中性偏多','避險需求與高利率支撐。'],['商品／黃金','偏多','黃金與抗通膨債券（TIPS）在滯脹期歷史上相對抗跌。'],['房地產／REITs','偏空','高利率加上需求轉弱。']],
+   3:[['美股','中性偏空','獲利下修期，防禦型類股相對抗跌；等領先指標（工時、建築許可、消費者信心）回升再提高持股。'],['美債','偏多','降息預期升溫，中長天期公債通常受惠。'],['美元','偏空','降息會削弱利差優勢。'],['商品／黃金','黃金偏多','工業商品需求轉弱，黃金在降息期較受青睞。'],['房地產／REITs','逐步轉佳','房貸利率下滑後，房市通常最早止穩。']]
+  }[q];
+  // ---- 風險訊號 ----
+  const risks=[];
+  const add=(lvl,t)=>risks.push(`<li><span class="${lvl}">${lvl==='risk-hi'?'●高':lvl==='risk-md'?'●中':'●低'}</span>　${t}</li>`);
+  if(ppi.v>4&&ppi.sig.score>0) add('risk-hi',`上游通膨回升：PPI 年增 ${f1(ppi.v)}%、商品價格年增 ${f1(L('crb').v)}%，若傳導到 CPI，聯準會可能繼續升息。`);
+  if(core.v>2.5) add('risk-md',`核心 CPI ${f1(core.v)}% 仍高於 2% 目標，降息空間有限。`);
+  if(nfp.v<50) add('risk-hi',`非農就業月增僅 ${f1(nfp.v,0)} 千人，招聘幾乎停滯；若初領失業金轉升，可能進入裁員階段。`);
+  if(sh!=null) add(sh>=0.5?'risk-hi':sh>=0.3?'risk-md':'risk-lo',`Sahm 衰退指標 ${f1(sh,2)}（≥0.5 為衰退訊號）。`);
+  if(sent.v<60) add('risk-md',`消費者信心 ${f1(sent.v)} 處於歷史低檔，未來消費可能轉弱。`);
+  if(mort.v>6.5) add('risk-md',`房貸利率 ${f1(mort.v,2)}% 偏高，房市與營建持續收縮。`);
+  if(ulc.v>3&&L('prod').v<1) add('risk-md',`單位勞工成本年增 ${f1(ulc.v)}%、生產力停滯，企業利潤率可能從高點回落。`);
+  if(real.v<0.5) add('risk-md',`實質政策利率僅 ${f1(real.v,2)}%，若通膨再升，聯準會可能需要更多升息。`);
+  if(icsa.v<230) add('risk-lo',`初領失業金 ${f1(icsa.v,0)} 千人仍處低檔，尚未出現大規模裁員。`);
+  if(cp.v>10) add('risk-lo',`企業獲利年增 ${f1(cp.v)}%，基本面仍有支撐。`);
+  const quad=['復甦／溫和擴張','擴張後期／過熱','放緩／衰退','停滯性通膨風險'];
+  const qmap={0:0,1:1,3:2,2:3};
+  box.innerHTML=`<h2>📝 美國經濟概況與投資觀察</h2>
+   <div class="stamp">依本儀表板最新數據自動產生，資料更新後內容會跟著改變（${esc(RAW.updated||'')}）</div>
+   <div class="stage"><div><div style="color:var(--text-secondary);font-size:12.5px">目前景氣階段判斷</div><div class="big" style="color:var(--warning)">${stage}</div>
+     <div style="font-size:13px;color:var(--text-secondary);max-width:560px;line-height:1.7">${sdesc}<br>成長面：${gu} 項改善／${gd} 項轉弱（共 ${gn} 項）；通膨面：CPI ${f1(cpi.v)}%、核心 ${f1(core.v)}%、PPI ${f1(ppi.v)}%。</div></div>
+     <div class="quad" aria-label="景氣四象限">${quad.map((x,i)=>`<div class="${qmap[q]===i?'on':''}">${x}</div>`).join('')}</div>
+     <div style="font-size:11px;color:var(--text-muted);width:220px;line-height:1.5">上排：成長改善／下排：成長轉弱<br>左欄：通膨溫和／右欄：通膨偏高</div></div>
+   <div class="ogrid">
+     <div class="obox"><h3>🇺🇸 關鍵經濟概況</h3>${para.join('')}</div>
+     <div class="obox"><h3>💼 各類資產的一般性含義</h3>
+       <table class="at"><thead><tr><th>資產</th><th>傾向</th><th>理由</th></tr></thead><tbody>${AM.map(r=>`<tr><td><b>${r[0]}</b></td><td><span class="tag" style="background:var(--surface-1)">${r[1]}</span></td><td>${r[2]}</td></tr>`).join('')}</tbody></table>
+       <p style="margin-top:10px"><b>配置思路：</b>${q===1||q===2?'此階段重點在「控制利率與通膨風險」：保留一部分短天期、高流動性的現金型資產，股票偏重有定價能力與現金流穩定的企業，避免過度集中在對利率敏感的長天期資產。':'此階段可逐步增加對景氣與利率敏感的資產，但仍建議分批進場、維持分散。'}</p>
+     </div>
+     <div class="obox"><h3>⚠️ 關鍵風險訊號</h3><ul>${risks.join('')}</ul></div>
+     <div class="obox"><h3>🔭 接下來要盯的指標</h3><ul>
+       <li><b>CPI／PPI（每月中旬）</b>：PPI 升溫是否傳導到 CPI，決定聯準會是否續升息。</li>
+       <li><b>非農就業與失業率（每月第一個週五）</b>：月增若連續轉負、失業率升破 4.5%，衰退機率大增。</li>
+       <li><b>初領失業金（每週四）</b>：連續數週升破 25 萬人是裁員潮的早期警訊。</li>
+       <li><b>FOMC 會議與點陣圖</b>：升息是否告一段落；轉向降息通常會先帶動①不動產循環。</li>
+       <li><b>建築許可、製造業工時</b>：這兩個領先指標止跌回升，通常代表下一輪循環即將開始。</li>
+     </ul></div>
+   </div>
+   <div class="disc">⚠ 以上內容依公開經濟數據以固定規則自動整理，屬一般性的總經觀察與教育用途，不是針對個人的投資建議；我不是持牌的投資顧問。實際投資請依自己的資金需求、投資期間與風險承受度判斷，必要時諮詢合格專業人士。</div>`;
+}
+
 /* ---------- 啟動 ---------- */
 const root=document.getElementById('panels');
 PANELS.forEach(p=>root.appendChild(renderPanel(p)));
 renderSummary();
+renderOutlook();
 const redraw=()=>PANELS.forEach(drawEdges);
 requestAnimationFrame(redraw); window.addEventListener('resize',()=>{redraw(); if(document.getElementById('modal').classList.contains('open')) drawChart();});
 document.getElementById('meta').textContent=`資料更新：${RAW.updated||'—'}　|　來源：FRED`;
