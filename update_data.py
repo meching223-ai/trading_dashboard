@@ -10,7 +10,7 @@ import json, re, time, datetime, urllib.request, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 HTML = os.path.join(HERE, "總經監控儀表板.html")
 START = "2014-01-01"
-SERIES = ["A229RC0", "AMTMTI", "AWHAETP", "AWHMAN", "CCSA", "CP", "CPIAUCSL", "CPILFESL", "DFEDTARL", "DFEDTARU", "EXHOSLUSM495S", "FEDFUNDS", "HOUST", "HSN1F", "ICSA", "INDPRO", "ISRATIO", "M2SL", "MCUMFN", "MORTGAGE30US", "OPHMFG", "PALLFNFINDEXM", "PAYEMS", "PERMIT", "PRS30006101", "RRSFS", "TB3MS", "TCU", "TTLCONS", "UEMPMED", "ULCMFG", "UMCSENT", "UNRATE", "WPSFD49207"]
+SERIES = ["A229RC0", "AMTMTI", "AWHAETP", "AWHMAN", "CCSA", "CP", "CPIAUCSL", "CPILFESL", "DFEDTARL", "DFEDTARU", "EXHOSLUSM495S", "FEDFUNDS", "HOUST", "HSN1F", "ICSA", "INDPRO", "ISRATIO", "M2SL", "MCUMFN", "MORTGAGE30US", "OPHMFG", "PALLFNFINDEXM", "PAYEMS", "PERMIT", "PPIFIS", "PRS30006101", "RRSFS", "TB3MS", "TCU", "TTLCONS", "UEMPMED", "ULCMFG", "UMCSENT", "UNRATE", "WPSFD49207"]
 
 def fetch(sid):
     extra = "&fq=Monthly&fam=eop" if sid in ("DFEDTARU", "DFEDTARL") else ""  # 日資料取月底值
