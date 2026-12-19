@@ -58,6 +58,7 @@ def main():
     blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = html[:m.start(2)] + blob + html[m.end(2):]
     open(HTML, "w", encoding="utf-8").write(html)
+    open(os.path.join(HERE, "index.html"), "w", encoding="utf-8").write(html)  # 網站首頁（Netlify）
     print("完成，已更新", HTML)
     if failed:
         print("以下序列這次沒抓到，保留舊資料：", ", ".join(failed))
