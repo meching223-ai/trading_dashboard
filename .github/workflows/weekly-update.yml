@@ -1,7 +1,6 @@
 name: 每週更新 FRED 資料
 on:
-  schedule:
-    - cron: "0 10 * * 0"   # 每週日 10:00 UTC = 台灣時間 18:00
+  # FRED 會擋 GitHub 伺服器的連線（逾時），所以不設定排程；資料改在本機更新。
   workflow_dispatch: {}
 permissions:
   contents: write
