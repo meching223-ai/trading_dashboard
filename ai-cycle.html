@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!--
-每月更新說明（給更新者）：
-1. 更新上方循環位置、本期判斷、關鍵指標、新聞、轉折訊號，並在「歷次判斷紀錄」最上方加一列。
+每週更新說明（給更新者，每週六）：
+1. 更新標題週別、循環位置、本期判斷、關鍵指標、新聞（只列本週新增）、轉折訊號，並在「歷次判斷紀錄」最上方加一列。
+   「與上週比較」（id="wow"）：寫出本週主要變化；若與上週變化不大，直接寫「與上週資料相同」，並沿用上週數據（有新數字的指標才改）。
 2. Gartner 區塊（id="gartner"）：查 Gartner 是否發布新的 AI 技術成熟度曲線（Hype Cycle for Artificial Intelligence，通常每年 8 月）或新的 AI 支出預測。
    有新版就更新 script 裡 pts 陣列（以 x 座標放點）、達到高原時間與右側說明；沒有就保留，只更新 Gartner 新發布的數字。
 -->
@@ -64,7 +65,7 @@ button{font:inherit;color:var(--text-primary);background:var(--surface-2);border
 <body>
 <header>
   <div>
-    <h1>AI 投資景氣循環位置 <span class="meta">（2026 年 12 月號，每月更新）</span></h1>
+    <h1>AI 投資景氣循環位置 <span class="meta">（2026-12-19 週報，每週更新）</span></h1>
     <div class="meta">資料截至 2026-12-19（台灣時間）・框架：資本支出循環・範圍：台股＋美股・來源：Reuters、Bloomberg、CNBC、WSJ、日經、中央社、經濟日報、工商時報等主流媒體與公司財報・判斷為整理後的觀點，非投資建議</div>
   </div>
   <span class="spacer"></span>
@@ -123,6 +124,7 @@ button{font:inherit;color:var(--text-primary);background:var(--surface-2);border
     <h2>本期判斷</h2>
     <div class="verdict">③ 高峰／過熱期後段
       <small>基本面仍在高點，股價已先行修正，資金面開始收緊</small></div>
+    <p class="note" id="wow" style="margin:0 0 6px"><b>與上週比較：</b>首期，尚無上週資料可比較。</p>
     <div class="gauge">
       <div><b>4</b>擴張訊號</div>
       <div><b>2</b>過熱訊號</div>
@@ -216,13 +218,13 @@ button{font:inherit;color:var(--text-primary);background:var(--surface-2);border
 <section class="card">
   <h2>歷次判斷紀錄</h2>
   <table class="hist">
-    <thead><tr><th>月份</th><th>循環位置</th><th>擴張／過熱／轉弱訊號數</th><th>一句話</th></tr></thead>
+    <thead><tr><th>週別</th><th>循環位置</th><th>擴張／過熱／轉弱訊號數</th><th>一句話</th></tr></thead>
     <tbody>
-      <tr><td class="v">2026-12</td><td>③ 高峰／過熱期後段</td><td class="v">4／2／4</td><td>基本面仍在高點，股價先行修正，Fed 升息使資金面收緊。</td></tr>
+      <tr><td class="v">2026-12-19</td><td>③ 高峰／過熱期後段</td><td class="v">4／2／4</td><td>基本面仍在高點，股價先行修正，Fed 升息使資金面收緊。</td></tr>
     </tbody>
   </table>
 </section>
-<p class="note">說明：數據取自新聞報導，未逐一與公司官方文件核對。每月中旬（台積電公布上月營收後）更新一次。</p>
+<p class="note">說明：數據取自新聞報導，未逐一與公司官方文件核對。每週六更新一次；若與上週變化不大，會註明「與上週資料相同」。</p>
 </main>
 <script>
 (function(){
