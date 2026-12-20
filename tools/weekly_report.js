@@ -1,5 +1,6 @@
 // 產生「美國經濟概況與投資觀察」週報的 Email HTML。
 // 用法：node tools/weekly_report.js <index.html 路徑> <網站網址> [關鍵指標圖 PNG 路徑] > report.html
+// 同資料夾若有 ai-cycle.html，會附上「AI 投資景氣循環位置」摘要。
 // 給了 PNG 路徑時，會把「關鍵指標一覽」截成圖片，信中以 cid:att0 內嵌（寄信時把該 PNG 當第一個 inline 附件）。
 // 需要 playwright 與 Chrome（雲端排程環境已內建）。
 const path = require('path');
@@ -37,6 +38,27 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node-tool
     const updated = txt(document.getElementById('meta')?.textContent);
     return { stage, sdesc, boxes, disc, updated };
   });
+  // AI 投資景氣循環（同資料夾的 ai-cycle.html；沒有就略過）
+  let ai = null;
+  const aiFile = path.join(path.dirname(file), 'ai-cycle.html');
+  if (require('fs').existsSync(aiFile)) {
+    await p.goto('file://' + aiFile);
+    await p.waitForTimeout(300);
+    ai = await p.evaluate(() => {
+      const txt = s => (s || '').replace(/\s+/g, ' ').trim();
+      const v = document.querySelector('.verdict');
+      const g = [...document.querySelectorAll('.gauge div')].map(d => txt(d.querySelector('b')?.textContent) + ' ' + txt(d.childNodes[d.childNodes.length - 1]?.textContent));
+      return {
+        title: txt(document.querySelector('header h1 .meta')?.textContent).replace(/[（）]/g, '').replace(/，每週更新/, ''),
+        stage: txt(v?.firstChild?.textContent),
+        sdesc: txt(v?.querySelector('small')?.textContent),
+        wow: txt(document.getElementById('wow')?.innerText).replace(/^與上週比較[:：]\s*/, ''),
+        gauge: g.join('｜'),
+        bullets: [...document.querySelectorAll('.top .card:nth-child(2) ul.tight li')].map(li => txt(li.innerText)),
+        hype: txt(document.querySelector('#gartner .verdict')?.firstChild?.textContent),
+      };
+    });
+  }
   await b.close();
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const img = hasImg ? `<img src="cid:att0" alt="關鍵指標一覽：就業、通膨、利率、房市、企業、消費的最新值、趨勢與近 10 年位置" width="720" style="width:100%;max-width:720px;height:auto;border:1px solid #e5e7eb;border-radius:8px">` : '';
@@ -47,6 +69,12 @@ ${site ? `<p style="margin:0 0 12px">完整儀表板：<a href="${esc(site)}">${
 <div style="background:#fff7e0;border:1px solid #f2c94c;border-radius:8px;padding:10px 12px;margin-bottom:14px"><div style="font-size:12px;color:#666">目前景氣階段判斷</div><div style="font-size:20px;font-weight:700">${esc(r.stage)}</div><div style="font-size:13px">${esc(r.sdesc)}</div></div>
 ${img}
 ${r.boxes.map(x => `<h3 style="margin:16px 0 6px;font-size:16px">${esc(x.h)}</h3>${x.body}`).join('\n')}
+${ai ? `<h3 style="margin:20px 0 6px;font-size:16px">🤖 AI 投資景氣循環位置${ai.title ? `（${esc(ai.title)}）` : ''}</h3>
+<div style="background:#fdeee6;border:1px solid #f18a59;border-radius:8px;padding:10px 12px;margin-bottom:8px"><div style="font-size:12px;color:#666">資本支出循環：① 導入 → ② 加速擴張 → ③ 高峰／過熱 → ④ 修正／消化</div><div style="font-size:18px;font-weight:700">${esc(ai.stage)}</div><div style="font-size:13px">${esc(ai.sdesc)}</div><div style="font-size:13px;margin-top:4px">10 項指標：${esc(ai.gauge)}</div></div>
+${ai.wow ? `<p style="margin:0 0 8px"><b>與上週比較：</b>${esc(ai.wow)}</p>` : ''}
+<ul style="padding-left:18px;margin:0">${ai.bullets.map(x => `<li style="margin:0 0 6px">${esc(x)}</li>`).join('')}</ul>
+${ai.hype ? `<p style="margin:8px 0 0">Gartner 技術成熟度曲線：${esc(ai.hype)}</p>` : ''}
+${site ? `<p style="margin:8px 0 0"><a href="${esc(site.replace(/\/?$/, '/'))}ai-cycle.html">看完整 AI 循環頁面</a></p>` : ''}` : ''}
 <p style="font-size:12px;color:#777;margin-top:16px">${esc(r.disc)}</p>
 </div>`;
   process.stdout.write(html);

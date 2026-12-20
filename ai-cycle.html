@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<!--
+每週更新說明（給更新者，每週六）：
+1. 更新標題週別、循環位置、本期判斷、關鍵指標、新聞（只列本週新增）、轉折訊號，並在「歷次判斷紀錄」最上方加一列。
+   「與上週比較」（id="wow"）：寫出本週主要變化；若與上週變化不大，直接寫「與上週資料相同」，並沿用上週數據（有新數字的指標才改）。
+2. Gartner 區塊（id="gartner"）：查 Gartner 是否發布新的 AI 技術成熟度曲線（Hype Cycle for Artificial Intelligence，通常每年 8 月）或新的 AI 支出預測。
+   有新版就更新 script 裡 pts 陣列（以 x 座標放點）、達到高原時間與右側說明；沒有就保留，只更新 Gartner 新發布的數字。
+-->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 投資景氣循環位置</title>
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#111315; --surface-1:#191b1e; --surface-2:#202327; --line:#2e3238;
+  --text-primary:#efefef; --text-secondary:#9c9c9c; --text-muted:#6f7378;
+  --series-1:#338ced; --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d; --neutral:#8a8f96;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;font-size:14px;line-height:1.55}
+header{padding:18px 28px 6px}
+header h1{font-size:22px;margin:0 0 4px}
+.meta{color:var(--text-secondary);font-size:12.5px}
+main{padding:8px 28px 28px;display:grid;gap:16px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.card h2{font-size:16px;margin:0 0 10px}
+.top{display:grid;grid-template-columns:minmax(360px,1.25fr) 1fr;gap:16px}
+@media (max-width:1000px){.top{grid-template-columns:1fr}}
+svg{width:100%;height:auto;display:block}
+.verdict{font-size:20px;font-weight:700;margin:2px 0 6px;color:var(--serious)}
+.verdict small{display:block;font-size:13px;color:var(--text-secondary);font-weight:400;margin-top:2px}
+ul.tight{margin:6px 0 0;padding-left:20px}
+ul.tight li{margin:4px 0}
+.gauge{display:flex;gap:6px;margin:10px 0 4px}
+.gauge div{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:6px;background:var(--surface-2);color:var(--text-secondary)}
+.gauge div b{display:block;font-size:18px;color:var(--text-primary)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--text-secondary);font-weight:400;font-size:12.5px}
+td.v{white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap;font-weight:700}
+.t-exp{background:rgba(10,172,35,.15);color:var(--good)}
+.t-hot{background:rgba(241,138,89,.16);color:var(--serious)}
+.t-warn{background:rgba(251,179,21,.15);color:var(--warning)}
+.t-down{background:rgba(220,60,61,.16);color:var(--critical)}
+a{color:var(--series-1);text-decoration:none}
+a:hover{text-decoration:underline}
+.src{font-size:12px;color:var(--text-muted)}
+.timeline{list-style:none;margin:0;padding:0}
+.timeline li{display:grid;grid-template-columns:62px 84px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.timeline .d{color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:1000px){.two{grid-template-columns:1fr}}
+.note{color:var(--text-muted);font-size:12px}
+:root[data-theme="light"]{color-scheme:light;--bg:#f4f5f7;--surface-1:#fff;--surface-2:#f7f8fa;--line:#dde0e4;--text-primary:#191919;--text-secondary:#5c5f63;--text-muted:#8a8d91;--series-1:#257de0;--good:#00851a;--critical:#d93b3c}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+header .spacer{flex:1}
+header .back{font-size:13px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--text-secondary)}
+button{font:inherit;color:var(--text-primary);background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.hist td,.hist th{font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>AI 投資景氣循環位置 <span class="meta">（2026-12-19 週報，每週更新）</span></h1>
+    <div class="meta">資料截至 2026-12-19（台灣時間）・框架：資本支出循環・範圍：台股＋美股・來源：Reuters、Bloomberg、CNBC、WSJ、日經、中央社、經濟日報、工商時報等主流媒體與公司財報・判斷為整理後的觀點，非投資建議</div>
+  </div>
+  <span class="spacer"></span>
+  <a class="back" href="index.html">← 總經監控儀表板</a>
+  <button id="themeBtn" type="button">切換亮/暗色</button>
+</header>
+<main>
+
+<section class="top">
+  <div class="card">
+    <h2>循環位置</h2>
+    <svg viewBox="0 0 640 270" role="img" aria-label="AI 資本支出循環四階段與目前位置">
+      <defs>
+        <linearGradient id="g" x1="0" x2="1">
+          <stop offset="0" stop-color="#338ced"/><stop offset=".45" stop-color="#0aac23"/>
+          <stop offset=".68" stop-color="#f18a59"/><stop offset="1" stop-color="#dc3c3d"/>
+        </linearGradient>
+      </defs>
+      <!-- stage bands -->
+      <g font-size="12" style="fill:var(--text-secondary)">
+        <line x1="170" y1="30" x2="170" y2="225" style="stroke:var(--line)" stroke-dasharray="3 4"/>
+        <line x1="330" y1="30" x2="330" y2="225" style="stroke:var(--line)" stroke-dasharray="3 4"/>
+        <line x1="480" y1="30" x2="480" y2="225" style="stroke:var(--line)" stroke-dasharray="3 4"/>
+      </g>
+      <!-- fundamentals curve -->
+      <path d="M20,215 C90,212 130,190 170,160 C230,110 290,55 370,42 C420,36 455,52 480,80 C520,130 570,190 620,205" fill="none" stroke="url(#g)" stroke-width="5" stroke-linecap="round"/>
+      <!-- stock price curve (leads) -->
+      <path d="M20,212 C80,205 120,170 170,130 C220,90 260,40 300,32 C330,28 345,60 365,105 C380,135 395,150 410,140" fill="none" style="stroke:var(--text-primary)" stroke-width="2" stroke-dasharray="6 5" opacity=".75"/>
+      <!-- marker -->
+      <circle cx="405" cy="44" r="9" fill="#f18a59" style="stroke:var(--bg)" stroke-width="3"/>
+      <line x1="405" y1="54" x2="405" y2="225" stroke="#f18a59" stroke-width="1.5"/>
+      <rect x="352" y="5" width="106" height="22" rx="6" fill="#f18a59"/>
+      <text x="405" y="20" text-anchor="middle" font-size="13" font-weight="700" fill="#111315">目前位置</text>
+      <circle cx="410" cy="140" r="5" style="fill:var(--text-primary)"/>
+      <!-- labels -->
+      <g font-size="13" font-weight="700" style="fill:var(--text-primary)" text-anchor="middle">
+        <text x="95" y="250">① 導入期</text>
+        <text x="250" y="250">② 加速擴張</text>
+        <text x="405" y="250">③ 高峰／過熱</text>
+        <text x="555" y="250">④ 修正／消化</text>
+      </g>
+      <g font-size="11" style="fill:var(--text-secondary)" text-anchor="middle">
+        <text x="95" y="266">2023 上半</text>
+        <text x="250" y="266">2023 下半–2026 上半</text>
+        <text x="405" y="266">2026 下半–?</text>
+        <text x="555" y="266">市場開始提前反映</text>
+      </g>
+      <g font-size="11.5">
+        <line x1="24" y1="40" x2="50" y2="40" stroke="url(#g)" stroke-width="4"/><text x="56" y="44" style="fill:var(--text-secondary)">基本面（營收、資本支出）</text>
+        <line x1="24" y1="60" x2="50" y2="60" style="stroke:var(--text-primary)" stroke-width="2" stroke-dasharray="6 5"/><text x="56" y="64" style="fill:var(--text-secondary)">股價（領先基本面）</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="card">
+    <h2>本期判斷</h2>
+    <div class="verdict">③ 高峰／過熱期後段
+      <small>基本面仍在高點，股價已先行修正，資金面開始收緊</small></div>
+    <p class="note" id="wow" style="margin:0 0 6px"><b>與上週比較：</b>首期，尚無上週資料可比較。</p>
+    <div class="gauge">
+      <div><b>4</b>擴張訊號</div>
+      <div><b>2</b>過熱訊號</div>
+      <div><b>4</b>轉弱／警戒</div>
+    </div>
+    <ul class="tight">
+      <li><b>基本面還在加速：</b>台積電 11 月營收年增 63.5%，Broadcom 把 2027 財年 AI 營收指引上調到 1,250 億美元，美光 HBM 2027 年已賣光。</li>
+      <li><b>成長率見頂：</b>四大雲端 2026 年資本支出約年增 87%，2027 年預估只剩 30%～60%。增速放緩通常是循環由擴張轉向高峰的標誌。</li>
+      <li><b>股價先走：</b>費半從高點修正近 4 成，輝達較 10 月高點腰斬，8 檔美國半導體股進入熊市。</li>
+      <li><b>資金面轉緊：</b>Fed 12 月再升息一碼且預告 2027 年再升 2 次，10 年債殖利率約 5%，AI 建置愈來愈依賴舉債。</li>
+    </ul>
+    <p class="note">歷史上較像 2000 年第 2～3 季：股價已見頂，但設備訂單與營收要再過 2～3 季才反轉。關鍵是 1～2 月公布的 2027 年資本支出預算。</p>
+  </div>
+</section>
+
+
+<section class="card" id="gartner">
+  <h2>Gartner 技術成熟度曲線（Hype Cycle for Artificial Intelligence, 2026）</h2>
+  <div class="top" style="gap:20px">
+    <div>
+      <svg id="hype" viewBox="0 0 660 320" role="img" aria-label="Gartner 2026 AI 技術成熟度曲線"></svg>
+      <p class="note">位置依 Gartner 2026 年 AI 技術成熟度曲線圖示判讀（報告 2026-08-28 發布，完整報告需訂閱），為示意圖，非 Gartner 原圖。括號內為 Gartner 預估達到生產力高原的時間。</p>
+    </div>
+    <div>
+      <div class="verdict" style="color:var(--warning)">生成式 AI 已進入「幻滅低谷」
+        <small>市場對 AI 的期望正在重設，但基礎建設支出還在成長</small></div>
+      <ul class="tight">
+        <li><b>期望已過高峰：</b>生成式 AI、基礎模型落入低谷；AI 代理、多模態 AI 剛滑下高峰。Gartner 估僅 17% 企業已部署 AI 代理，超過 40% 的代理專案將在 2027 年底前被取消。</li>
+        <li><b>支出仍在擴張：</b>Gartner 預估全球 AI 支出 2026 年 2.67 兆美元（+49.5%）、2027 年 3.64 兆美元（約 +36%），其中 AI 基礎建設 2027 年約 1.98 兆美元。</li>
+        <li><b>投報落差：</b>Gartner 估到 2030 年 AI 資料中心需約 8.5 兆美元營收才能回本，但可歸屬營收不超過 3.6 兆，逾 3.5 兆美元基礎建設恐面臨減損；8 成以上新興雲端業者將失去獨立營運。</li>
+      </ul>
+      <p class="note" style="margin-top:10px"><b>和資本支出循環的關係：</b>技術成熟度曲線看的是「應用與期望」，資本支出循環看的是「投資與營收」。歷史上期望先進入低谷，資本支出通常落後 1～2 年才調整，這和上方「③ 高峰／過熱後段」的判斷一致。若生成式 AI 如 Gartner 預估在 2 年內走上復甦爬升期，下一輪需求會由應用落地帶動。</p>
+      <p class="src">來源：<a href="https://www.gartner.com/en/documents/8319853">Gartner 報告摘要</a>、<a href="https://www.gartner.com/en/articles/hype-cycle-for-artificial-intelligence">Gartner AI Hype Cycle 說明</a>、<a href="https://gartner.com/en/newsroom/press-releases/2026-09-16-gartner-forecasts-worldwide-ai-spending-to-grow-49-point-5-percent-in-2026">AI 支出預測</a>、<a href="https://www.gartner.com/en/newsroom/press-releases/2026-10-14-gartner-says-over-us-dollars-three-and-a-half-trillion-of-artificial-intelligence-infrastructure-spending-could-be-exposed-to-impairment-by-the-end-of-2030">3.5 兆減損風險</a>、<a href="https://fourweekmba.com/ai-gartner-puts-genai-in-its-trough-with-3-5t-of-ai-exposure/">曲線位置判讀</a></p>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>關鍵指標</h2>
+  <table>
+    <thead><tr><th>指標</th><th>最新數據</th><th>訊號</th><th>解讀</th><th>來源</th></tr></thead>
+    <tbody>
+      <tr><td>四大雲端資本支出</td><td class="v">2026 約 0.9～1 兆美元<br>年增約 87%</td><td><span class="tag t-hot">成長見頂</span></td><td>2027 年預估：Morningstar +30%、Bloomberg Intelligence +40%、摩根士丹利 +60%（約 1.6 兆）。絕對金額仍增加，但增速明顯放緩。</td><td class="src"><a href="https://global.morningstar.com/en-ca/markets/ai-investment-nearly-doubled-this-year-investors-are-bracing-slowdown-2027">Morningstar</a>、<a href="https://finance.yahoo.com/technology/ai/articles/1-6-trillion-hyperscaler-capex-142122704.html">Yahoo Finance</a></td></tr>
+      <tr><td>台積電月營收</td><td class="v">11 月 5,619 億元<br>年增 63.5%</td><td><span class="tag t-exp">擴張</span></td><td>歷年同期新高；1～11 月累計 5.05 兆元、年增 45.3%。月減 4.3%，從 10 月高點小幅回落。</td><td class="src"><a href="https://www.cna.com.tw/news/afe/202612100136.aspx">中央社</a></td></tr>
+      <tr><td>Broadcom AI 晶片營收</td><td class="v">FY26 Q4 223 億美元<br>年增 245%</td><td><span class="tag t-exp">擴張</span></td><td>下季指引 260 億美元；2027 財年 AI 營收指引由 1,150 億上調至 1,250 億美元。客製 ASIC 需求仍強。</td><td class="src"><a href="https://www.cnbc.com/2026/12/09/broadcom-avgo-q4-2026-earnings-report.html">CNBC</a></td></tr>
+      <tr><td>美光（記憶體）</td><td class="v">FQ1 營收 636 億美元<br>毛利率 87%</td><td><span class="tag t-hot">過熱</span></td><td>營收年增逾 4 倍、HBM 2027 年售罄。記憶體毛利率創歷史新高往往出現在循環頂部；財報後盤後股價仍跌約 5%～8%，Wells Fargo 同日降評。</td><td class="src"><a href="https://www.cnbc.com/2026/12/18/micron-closes-2026-on-reassuring-note-for-ai-buildout-skeptics-remain.html">CNBC</a></td></tr>
+      <tr><td>台灣外銷訂單</td><td class="v">10 月 1,238 億美元<br>年增 78.3%</td><td><span class="tag t-exp">擴張</span></td><td>連 21 個月正成長、創新高；10 月出口年增 58.9%。11 月數據將於 12 月下旬公布。</td><td class="src"><a href="https://finance.technews.tw/2026/11/20/october-export-orders-new-record-123-8-billion-usd-up-78-3-percent-21-consecutive-months/">科技新報</a>、<a href="https://www.cmmedia.com.tw/home/articles/64236">信傳媒</a></td></tr>
+      <tr><td>雲端未交貨訂單</td><td class="v">四大雲端約 2.5 兆美元</td><td><span class="tag t-exp">擴張</span></td><td>需求能見度高，但約 4 成來自 OpenAI 與 Anthropic，客戶集中度高。</td><td class="src"><a href="https://global.morningstar.com/en-ca/markets/ai-investment-nearly-doubled-this-year-investors-are-bracing-slowdown-2027">Morningstar</a></td></tr>
+      <tr><td>半導體股價</td><td class="v">費半距高點約 -40%<br>輝達距 10 月高點約 -50%</td><td><span class="tag t-down">修正</span></td><td>輝達、AMD、Broadcom、Intel、美光、高通、應材、科林 8 檔進入熊市。12/16～17 費半連兩天反彈（單日 +6%），分析師認為偏技術性。</td><td class="src"><a href="https://www.cmoney.tw/notes/note-detail.aspx?nid=1309674">CMoney</a>、<a href="https://money.udn.com/money/story/5607/9947731">經濟日報</a></td></tr>
+      <tr><td>台股加權指數</td><td class="v">12/18 收 38,437 點</td><td><span class="tag t-down">修正</span></td><td>12/7 單日重挫 2,077 點；本週一度跌破 11/23 低點 34,847 後翻揚，週線 +4.4%。台積電 2,125 元。</td><td class="src"><a href="https://www.cna.com.tw/news/afe/202612180138.aspx">中央社</a>、<a href="https://money.udn.com/money/story/5607/9949509">經濟日報</a></td></tr>
+      <tr><td>利率</td><td class="v">Fed 12/9 升息一碼<br>10 年債約 5%</td><td><span class="tag t-down">緊縮</span></td><td>點陣圖預告 2027 年再升 2 次。升息是歷次科技資本支出循環轉折的常見觸發因素。</td><td class="src"><a href="https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm">聯準會</a>、<a href="https://www.cmmedia.com.tw/home/articles/64236">信傳媒</a></td></tr>
+      <tr><td>融資與信用</td><td class="v">2026 外部融資約 6,000 億美元<br>高收益債利差 368bp</td><td><span class="tag t-warn">警戒</span></td><td>Moody's：表外承諾達 2.8 兆美元，部分雲端債券交易如投機級；利差升至近一年高點。新興雲端（neocloud）最脆弱，Nscale 已暫停資料中心並延後 IPO。</td><td class="src"><a href="https://www.datacenterdynamics.com/en/news/moodys-1tn-in-capex-for-ai-buildout-in-2027-amid-growing-debt-concerns/">DCD／Moody's</a>、<a href="https://www.ctee.com.tw/news/20261201700193-430301">工商時報</a></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="two">
+  <div class="card">
+    <h2>近期半導體／AI 新聞</h2>
+    <ul class="timeline">
+      <li><span class="d">12/18</span><span>中央社</span><span><a href="https://www.cna.com.tw/news/afe/202612180138.aspx">台股漲逾千點後拉回，收漲 170 點，39,000 點得而復失</a>：南亞科重挫近 9%，記憶體股轉弱。</span></li>
+      <li><span class="d">12/17</span><span>CNBC</span><span><a href="https://www.cnbc.com/2026/12/18/micron-closes-2026-on-reassuring-note-for-ai-buildout-skeptics-remain.html">美光財報為 AI 建置帶來安心訊號，但懷疑者仍在</a>：營收與指引優於預期，盤後股價下跌。</span></li>
+      <li><span class="d">12/17</span><span>經濟日報</span><span><a href="https://money.udn.com/money/story/5607/9947731">輝達回神、費半重回萬點</a>：台股前一日大漲 1,400 點。</span></li>
+      <li><span class="d">12/12</span><span>Yahoo Finance</span><span><a href="https://finance.yahoo.com/technology/ai/articles/1-6-trillion-hyperscaler-capex-142122704.html">摩根士丹利估 2027 雲端資本支出 1.6 兆美元</a>；Bloomberg Intelligence 下修微軟、亞馬遜預估。</span></li>
+      <li><span class="d">12/10</span><span>中央社</span><span><a href="https://www.cna.com.tw/news/afe/202612100136.aspx">台積電 11 月營收 5,619 億、年增 63.5%</a>，創歷年同期新高。</span></li>
+      <li><span class="d">12/09</span><span>CNBC</span><span><a href="https://www.cnbc.com/2026/12/09/broadcom-avgo-q4-2026-earnings-report.html">Broadcom 財報優於預期，AI 晶片營收大增 245%</a>。</span></li>
+      <li><span class="d">12/09</span><span>聯準會</span><span><a href="https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm">FOMC 升息一碼</a>，預告 2027 年再升兩次。</span></li>
+      <li><span class="d">12/07</span><span>中央社</span><span><a href="https://cna.com.tw/news/afe/202612070112.aspx">台股重挫 2,077 點，史上收盤第 4 大跌點</a>：台積電跌 120 元。</span></li>
+      <li><span class="d">12/01</span><span>DCD／Moody's</span><span><a href="https://www.datacenterdynamics.com/en/news/moodys-1tn-in-capex-for-ai-buildout-in-2027-amid-growing-debt-concerns/">Moody's：2027 AI 資本支出破兆，債務疑慮升高</a>。</span></li>
+      <li><span class="d">11/23</span><span>Axios</span><span><a href="https://www.axios.com/2026/11/23/nvidia-board-jensen-huang-as-ceo">輝達董事會恢復黃仁勳執行長職務</a>：辭職不到兩週後回任，公司治理與調查風險仍在。</span></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>接下來要看的轉折訊號</h2>
+    <table>
+      <thead><tr><th>時間</th><th>事件</th><th>若出現這個結果 → 往 ④ 修正期</th></tr></thead>
+      <tbody>
+        <tr><td class="v">1 月中</td><td>台積電法說會（2027 資本支出與營收指引）</td><td>資本支出持平或下修、AI 營收成長指引低於 3 成</td></tr>
+        <tr><td class="v">1 月底～2 月初</td><td>微軟、Alphabet、亞馬遜、Meta 公布 2027 年資本支出預算</td><td>合計年增低於 30%，或任一家明確下修</td></tr>
+        <tr><td class="v">1 月 FOMC</td><td>Fed 是否再升息</td><td>連續升息、10 年債站穩 5% 以上</td></tr>
+        <tr><td class="v">每月</td><td>DRAM／HBM 合約價</td><td>合約價漲幅收斂或轉跌（記憶體通常最先反轉）</td></tr>
+        <tr><td class="v">2 月下旬</td><td>輝達財報</td><td>資料中心營收季增停滯、庫存天數上升</td></tr>
+        <tr><td class="v">持續</td><td>高收益債利差、新興雲端融資</td><td>利差突破 400bp，或再有資料中心專案停工</td></tr>
+      </tbody>
+    </table>
+    <p class="note" style="margin-top:12px">反過來，若 2027 年預算高於預期（例如摩根士丹利 +60% 情境）且利率停止上升，循環可能延長，股價修正會被視為擴張期中段的回檔（類似 2022 年後的情況）。</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>歷次判斷紀錄</h2>
+  <table class="hist">
+    <thead><tr><th>週別</th><th>循環位置</th><th>擴張／過熱／轉弱訊號數</th><th>一句話</th></tr></thead>
+    <tbody>
+      <tr><td class="v">2026-12-19</td><td>③ 高峰／過熱期後段</td><td class="v">4／2／4</td><td>基本面仍在高點，股價先行修正，Fed 升息使資金面收緊。</td></tr>
+    </tbody>
+  </table>
+</section>
+<p class="note">說明：數據取自新聞報導，未逐一與公司官方文件核對。每週六更新一次；若與上週變化不大，會註明「與上週資料相同」。</p>
+</main>
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('hype');
+const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e;};
+const d='M20,270 C80,262 125,40 175,40 C222,40 245,236 310,240 C370,244 430,190 490,176 C550,164 600,160 645,160';
+const path=mk('path',{d,fill:'none','stroke-width':4,style:'stroke:var(--series-1)'});
+const L=path.getTotalLength();
+const phases=[[20,'技術萌芽期'],[125,'期望膨脹高峰'],[255,'幻滅低谷'],[390,'復甦爬升期'],[555,'生產力高原']];
+phases.forEach(([x,t],i)=>{if(i)mk('line',{x1:x-8,y1:20,x2:x-8,y2:282,'stroke-dasharray':'3 4',style:'stroke:var(--line)'});const e=mk('text',{x:x,y:302,'font-size':12,style:'fill:var(--text-secondary)'});e.textContent=t;});
+const at=X=>{let lo=0,hi=L*0.5;if(X>175){lo=L*0.25;hi=L;}for(let i=0;i<40;i++){const m=(lo+hi)/2;path.getPointAtLength(m).x<X?lo=m:hi=m;}return path.getPointAtLength(lo);};
+const pts=[
+ [100,'通用人工智慧 (>10年)',8,4,'start'],
+ [140,'主權 AI',-8,0,'end'],
+ [158,'AI 工程',-8,-6,'end'],
+ [196,'AI 代理',8,-4,'start'],
+ [214,'多模態 AI',8,6,'start'],
+ [262,'基礎模型',-8,0,'end'],
+ [288,'合成資料',-6,22,'end'],
+ [314,'生成式 AI (<2年)',4,24,'start'],
+ [345,'邊緣 AI (<2年)',4,-14,'start'],
+ [470,'知識圖譜',0,-14,'middle']];
+pts.forEach(([X,t,dx,dy,an])=>{const p=at(X);const hl=t.startsWith('生成式');mk('circle',{cx:p.x,cy:p.y,r:hl?7:5,style:'fill:'+(hl?'var(--warning)':'var(--text-primary)')+';stroke:var(--surface-1)','stroke-width':2});const e=mk('text',{x:p.x+dx,y:p.y+dy,'text-anchor':an,'font-size':12,'font-weight':hl?700:400,style:'fill:'+(hl?'var(--warning)':'var(--text-primary)')});e.textContent=t;});
+const y=mk('text',{x:16,y:16,'font-size':11,style:'fill:var(--text-muted)'});y.textContent='期望 ↑';
+const x=mk('text',{x:645,y:318,'font-size':11,'text-anchor':'end',style:'fill:var(--text-muted)'});x.textContent='時間 →';
+})();
+document.getElementById('themeBtn').addEventListener('click',()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light';});
+</script>
+</body>
+</html>
