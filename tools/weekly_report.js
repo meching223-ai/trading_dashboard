@@ -1,15 +1,20 @@
 // 產生「美國經濟概況與投資觀察」週報的 Email HTML。
-// 用法：node tools/weekly_report.js <index.html 路徑> <網站網址> > report.html
+// 用法：node tools/weekly_report.js <index.html 路徑> <網站網址> [關鍵指標圖 PNG 路徑] > report.html
+// 給了 PNG 路徑時，會把「關鍵指標一覽」截成圖片，信中以 cid:att0 內嵌（寄信時把該 PNG 當第一個 inline 附件）。
 // 需要 playwright 與 Chrome（雲端排程環境已內建）。
 const path = require('path');
 let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node-tools/node_modules/playwright'); }
 (async () => {
   const file = path.resolve(process.argv[2] || 'index.html');
   const site = process.argv[3] || '';
+  const png = process.argv[4] || '';
   const b = await pw.chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-  const p = await b.newPage();
+  const p = await b.newPage({ viewport: { width: 740, height: 900 }, deviceScaleFactor: 2 });
   await p.goto('file://' + file);
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
   await p.waitForTimeout(500);
+  let hasImg = false;
+  if (png) { const k = await p.$('#kviz'); if (k) { await k.screenshot({ path: png }); hasImg = true; } }
   const r = await p.evaluate(() => {
     const o = document.getElementById('p-outlook');
     const txt = s => (s || '').replace(/\s+/g, ' ').trim();
@@ -34,11 +39,13 @@ let pw; try { pw = require('playwright'); } catch { pw = require('/opt/node-tool
   });
   await b.close();
   const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const img = hasImg ? `<img src="cid:att0" alt="關鍵指標一覽：就業、通膨、利率、房市、企業、消費的最新值、趨勢與近 10 年位置" width="720" style="width:100%;max-width:720px;height:auto;border:1px solid #e5e7eb;border-radius:8px">` : '';
   const html = `<div style="font-family:'Microsoft JhengHei','PingFang TC',Arial,sans-serif;font-size:14px;line-height:1.7;color:#191919;max-width:720px">
 <h2 style="margin:0 0 4px">📝 美國經濟概況與投資觀察｜週報</h2>
 <div style="color:#666;font-size:12px;margin-bottom:10px">${esc(r.updated)}</div>
 ${site ? `<p style="margin:0 0 12px">完整儀表板：<a href="${esc(site)}">${esc(site)}</a></p>` : ''}
 <div style="background:#fff7e0;border:1px solid #f2c94c;border-radius:8px;padding:10px 12px;margin-bottom:14px"><div style="font-size:12px;color:#666">目前景氣階段判斷</div><div style="font-size:20px;font-weight:700">${esc(r.stage)}</div><div style="font-size:13px">${esc(r.sdesc)}</div></div>
+${img}
 ${r.boxes.map(x => `<h3 style="margin:16px 0 6px;font-size:16px">${esc(x.h)}</h3>${x.body}`).join('\n')}
 <p style="font-size:12px;color:#777;margin-top:16px">${esc(r.disc)}</p>
 </div>`;

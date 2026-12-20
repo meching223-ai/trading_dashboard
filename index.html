@@ -93,6 +93,27 @@ table.dt th,table.dt td{border-bottom:1px solid var(--line);padding:4px 8px;text
 table.dt th:first-child,table.dt td:first-child{text-align:left}
 .outlook h2{margin:0 0 4px;font-size:18px}
 .outlook .stamp{color:var(--text-muted);font-size:12px;margin-bottom:12px}
+.kviz{margin:14px 0}
+.kviz h3{margin:0 0 4px;font-size:15px}
+.kviz .ksub{font-size:12px;color:var(--text-muted);margin-bottom:10px}
+.kgroup{margin:0 0 12px}
+.kgroup .gt{font-size:13px;font-weight:700;color:var(--text-secondary);margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.kgroup .gt .gv{font-weight:600;font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line)}
+.kgs{display:grid;grid-template-columns:repeat(auto-fit,minmax(640px,1fr));gap:4px 18px}
+.krow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:700px){.kgs{grid-template-columns:1fr}.krow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kt{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:8px 10px 7px;cursor:pointer}
+.kt:hover{border-color:var(--text-muted)}
+.kt .kl{font-size:12px;color:var(--text-secondary);display:flex;justify-content:space-between;gap:6px;white-space:nowrap}
+.kt .kl span:first-child{overflow:hidden;text-overflow:ellipsis}
+.kt .kv{font-size:22px;font-weight:700;line-height:1.2;margin-top:2px;font-variant-numeric:tabular-nums}
+.kt .kv small{font-size:11.5px;font-weight:500;color:var(--text-secondary);margin-left:3px}
+.kt .kd{font-size:11px;color:var(--text-muted)}
+.kt .ks{font-size:11px;font-weight:700;flex:none}
+.kt svg{display:block;width:100%;height:30px;margin:4px 0 2px}
+.kt .kr{position:relative;height:6px;border-radius:3px;background:var(--grid);margin-top:4px}
+.kt .kr i{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;margin-left:-6px;border:2px solid var(--surface-1)}
+.kt .krl{display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:2px}
 .ogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
 .obox{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .obox h3{margin:0 0 8px;font-size:15px}
@@ -561,6 +582,46 @@ function PR(id){ return STATE[id]?Math.round(pctRank(STATE[id].t).p*100):'—'; 
 function ago(t,k){ const n=t.v.length; return t.v[Math.max(0,n-1-k)]; }
 function sahm(){ const t=transform('UNRATE','level'); if(!t) return null; const v=t.v, n=v.length; const ma=i=>(v[i]+v[i-1]+v[i-2])/3;
   const cur=ma(n-1); let mn=1e9; for(let i=n-13;i<n-1;i++) if(i>=2) mn=Math.min(mn,ma(i)); return cur-mn; }
+
+/* ---------- 關鍵指標一覽（視覺化） ---------- */
+function kTile(o){
+  // o: {id?, t, label, unit, dec, sig, ref?, refLbl?, sub?, valTxt?}
+  const t=o.t, n=t.v.length, per=t.f==='W'?52:t.f==='Q'?4:12;
+  const v=t.v.slice(Math.max(0,n-per*3)); const W=200,H=30;
+  let mn=Math.min(...v), mx=Math.max(...v); if(o.ref!=null){mn=Math.min(mn,o.ref);mx=Math.max(mx,o.ref);}
+  const y=x=>H-3-(mx===mn?0.5:(x-mn)/(mx-mn))*(H-6);
+  const pts=v.map((x,i)=>`${(i/(v.length-1)*W).toFixed(1)},${y(x).toFixed(1)}`).join(' ');
+  const ref=o.ref!=null?`<line x1="0" x2="${W}" y1="${y(o.ref).toFixed(1)}" y2="${y(o.ref).toFixed(1)}" stroke="var(--text-muted)" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/>`:'';
+  const pr=pctRank(t); const pp=Math.max(0,Math.min(1,pr.p));
+  const last=t.v[n-1], prev=t.v[n-2], dl=last-prev;
+  const sig=o.sig||signal(o._n,t);
+  return `<div class="kt"${o.id?` data-id="${o.id}"`:''} title="點一下看完整序列">
+    <div class="kl"><span>${esc(o.label)}</span><span class="ks" style="color:${sig.col}">${sig.ico} ${sig.txt}</span></div>
+    <div class="kv">${o.valTxt||fmt(last,o.dec)}<small>${esc(o.unit)}</small></div>
+    <div class="kd">${fmtDate(t.d[n-1],t.f)}｜較前期 ${dl>=0?'+':''}${fmt(dl,o.dec)}</div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${ref}<polyline points="${pts}" fill="none" stroke="var(--series-1)" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><circle cx="${W-2}" cy="${y(last).toFixed(1)}" r="3" fill="${sig.col}"/></svg>
+    <div class="kr" aria-label="${pr.lbl}區間位置 ${Math.round(pp*100)}%"><i style="left:${(pp*100).toFixed(1)}%;background:${sig.col}"></i></div>
+    <div class="krl"><span>${fmt(pr.mn,o.dec)}</span><span>${pr.lbl} ${Math.round(pp*100)}%</span><span>${fmt(pr.mx,o.dec)}</span></div>
+  </div>`;
+}
+function renderKeyViz(){
+  const T=id=>STATE[id]; const Pv={}; PANELS.forEach(p=>Pv[p.id]=p._verdict);
+  const N=(id,extra)=>{const st=T(id); if(!st) return ''; const n=st.node; return kTile(Object.assign({id, t:st.t, label:n.zh.replace(/（.*?）/g,''), unit:n.unit.replace('% YoY','% 年增'), dec:n.dec, sig:st.sig}, extra||{}));};
+  const ppiT=transform('PPIFIS','yoy'); const ppiTile=ppiT?kTile({t:ppiT,label:'PPI 最終需求',unit:'% 年增',dec:1,sig:signal({kind:'price'},ppiT),ref:2,refLbl:'2%'}):'';
+  const lo=transform('DFEDTARL','level'); const fedTxt=lo&&T('fedu')?`${fmt(lo.v[lo.v.length-1],2)}–${fmt(T('fedu').t.v.at(-1),2)}`:null;
+  const gv=id=>{const r=Pv[id]; return r?`<span class="gv" style="color:${r.col}">${r.ico||''} ${esc(r.v)}</span>`:'';};
+  const nt=T('payems')&&T('payems').t; const nfp3=nt?(nt.v.at(-1)+nt.v.at(-2)+nt.v.at(-3))/3:null;
+  const G=(title,pid,tiles)=>`<div class="kgroup"><div class="gt">${title}${gv(pid)}</div><div class="krow">${tiles.join('')}</div></div>`;
+  return `<div class="kviz" id="kviz"><h3>📊 關鍵指標一覽</h3>
+   <div class="ksub">大字是最新值，旁邊是近期趨勢；小折線是近 3 年走勢（虛線為 0 或 2% 通膨目標）；下方橫條是最新值落在近 10 年區間的位置（左低右高）。顏色：<b style="color:var(--good)">▲改善</b>／<b style="color:var(--critical)">▼轉弱</b>（景氣）、<b style="color:var(--hot)">🔥升溫</b>／<b style="color:var(--cool)">❄降溫</b>（物價）、<b style="color:var(--hot)">⬆緊縮</b>／<b style="color:var(--cool)">⬇寬鬆</b>（利率）。</div>
+   <div class="kgs">${G('👷 就業','p-emp',[N('unrate'),N('icsa',{label:'初領失業金'}),N('payems',{label:'非農就業月增',ref:0,refLbl:'0'}),(nfp3!=null?kTile({t:{d:nt.d.slice(2),v:nt.v.map((x,i,a)=>i<2?null:(a[i]+a[i-1]+a[i-2])/3).slice(2),f:'M'},label:'非農 3 個月平均',unit:'千人/月',dec:0,sig:null,ref:0,_n:T('payems').node}):'')])}
+   ${G('🔥 通膨','p-infl',[N('cpi',{label:'CPI',ref:2,refLbl:'2% 目標'}),N('core',{label:'核心 CPI',ref:2,refLbl:'2% 目標'}),ppiTile,N('crb',{label:'商品價格',ref:0,refLbl:'0'})])}
+   ${G('🏦 利率','p-fed',[N('fedu',{label:'Fed 目標利率',valTxt:fedTxt}),N('real',{label:'實質政策利率',ref:0,refLbl:'0'}),N('mort',{label:'30 年房貸利率'})])}
+   ${G('🏠 房市','p-house',[N('exist'),N('permit'),N('houst'),N('cons',{label:'營建支出',ref:0,refLbl:'0'})])}
+   ${G('🏭 企業','p-profit',[N('cp',{label:'企業稅後獲利',ref:0,refLbl:'0'}),N('ip',{label:'工業生產',ref:0,refLbl:'0'}),N('ulc',{label:'單位勞工成本'})])}
+   ${G('🛒 消費','p-cons',[N('retail',{label:'實質零售銷售',ref:0,refLbl:'0'}),N('dpi',{label:'可支配所得'}),N('sent',{label:'消費者信心'})])}</div>
+  </div>`;
+}
 function renderOutlook(){
   const box=document.getElementById('p-outlook');
   const Pv={}; PANELS.forEach(p=>Pv[p.id]=p._verdict);
@@ -617,6 +678,7 @@ function renderOutlook(){
      <div style="font-size:13px;color:var(--text-secondary);max-width:560px;line-height:1.7">${sdesc}<br>成長面：${gu} 項改善／${gd} 項轉弱（共 ${gn} 項）；通膨面：CPI ${f1(cpi.v)}%、核心 ${f1(core.v)}%、PPI 最終需求 ${f1(ppiH)}%。</div></div>
      <div class="quad" aria-label="景氣四象限">${quad.map((x,i)=>`<div class="${qmap[q]===i?'on':''}">${x}</div>`).join('')}</div>
      <div style="font-size:11px;color:var(--text-muted);width:220px;line-height:1.5">上排：成長改善／下排：成長轉弱<br>左欄：通膨溫和／右欄：通膨偏高</div></div>
+   ${renderKeyViz()}
    <div class="ogrid">
      <div class="obox"><h3>🇺🇸 關鍵經濟概況</h3>${para.join('')}</div>
      <div class="obox"><h3>💼 各類資產的一般性含義</h3><p style="font-size:12px;color:var(--text-muted)">依景氣階段套用的教科書式經驗法則（投資時鐘），不是對價格的預測。</p>
@@ -640,6 +702,7 @@ const root=document.getElementById('panels');
 PANELS.forEach(p=>root.appendChild(renderPanel(p)));
 renderSummary();
 renderOutlook();
+document.querySelectorAll('#kviz .kt[data-id]').forEach(k=>k.addEventListener('click',()=>openModal(k.dataset.id)));
 const redraw=()=>PANELS.forEach(drawEdges);
 requestAnimationFrame(redraw); window.addEventListener('resize',()=>{redraw(); if(document.getElementById('modal').classList.contains('open')) drawChart();});
 document.getElementById('meta').textContent=`資料更新：${RAW.updated||'—'}　|　來源：FRED`;
