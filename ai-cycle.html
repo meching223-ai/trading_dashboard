@@ -132,6 +132,28 @@ button{font:inherit;color:var(--text-primary);background:var(--surface-2);border
   </div>
 </section>
 
+
+<section class="card" id="gartner">
+  <h2>Gartner 技術成熟度曲線（Hype Cycle for Artificial Intelligence, 2026）</h2>
+  <div class="top" style="gap:20px">
+    <div>
+      <svg id="hype" viewBox="0 0 660 320" role="img" aria-label="Gartner 2026 AI 技術成熟度曲線"></svg>
+      <p class="note">位置依 Gartner 2026 年 AI 技術成熟度曲線圖示判讀（報告 2026-08-28 發布，完整報告需訂閱），為示意圖，非 Gartner 原圖。括號內為 Gartner 預估達到生產力高原的時間。</p>
+    </div>
+    <div>
+      <div class="verdict" style="color:var(--warning)">生成式 AI 已進入「幻滅低谷」
+        <small>市場對 AI 的期望正在重設，但基礎建設支出還在成長</small></div>
+      <ul class="tight">
+        <li><b>期望已過高峰：</b>生成式 AI、基礎模型落入低谷；AI 代理、多模態 AI 剛滑下高峰。Gartner 估僅 17% 企業已部署 AI 代理，超過 40% 的代理專案將在 2027 年底前被取消。</li>
+        <li><b>支出仍在擴張：</b>Gartner 預估全球 AI 支出 2026 年 2.67 兆美元（+49.5%）、2027 年 3.64 兆美元（約 +36%），其中 AI 基礎建設 2027 年約 1.98 兆美元。</li>
+        <li><b>投報落差：</b>Gartner 估到 2030 年 AI 資料中心需約 8.5 兆美元營收才能回本，但可歸屬營收不超過 3.6 兆，逾 3.5 兆美元基礎建設恐面臨減損；8 成以上新興雲端業者將失去獨立營運。</li>
+      </ul>
+      <p class="note" style="margin-top:10px"><b>和資本支出循環的關係：</b>技術成熟度曲線看的是「應用與期望」，資本支出循環看的是「投資與營收」。歷史上期望先進入低谷，資本支出通常落後 1～2 年才調整，這和上方「③ 高峰／過熱後段」的判斷一致。若生成式 AI 如 Gartner 預估在 2 年內走上復甦爬升期，下一輪需求會由應用落地帶動。</p>
+      <p class="src">來源：<a href="https://www.gartner.com/en/documents/8319853">Gartner 報告摘要</a>、<a href="https://www.gartner.com/en/articles/hype-cycle-for-artificial-intelligence">Gartner AI Hype Cycle 說明</a>、<a href="https://gartner.com/en/newsroom/press-releases/2026-09-16-gartner-forecasts-worldwide-ai-spending-to-grow-49-point-5-percent-in-2026">AI 支出預測</a>、<a href="https://www.gartner.com/en/newsroom/press-releases/2026-10-14-gartner-says-over-us-dollars-three-and-a-half-trillion-of-artificial-intelligence-infrastructure-spending-could-be-exposed-to-impairment-by-the-end-of-2030">3.5 兆減損風險</a>、<a href="https://fourweekmba.com/ai-gartner-puts-genai-in-its-trough-with-3-5t-of-ai-exposure/">曲線位置判讀</a></p>
+    </div>
+  </div>
+</section>
+
 <section class="card">
   <h2>關鍵指標</h2>
   <table>
@@ -197,6 +219,30 @@ button{font:inherit;color:var(--text-primary);background:var(--surface-2);border
 <p class="note">說明：數據取自新聞報導，未逐一與公司官方文件核對。每月中旬（台積電公布上月營收後）更新一次。</p>
 </main>
 <script>
+(function(){
+const NS='http://www.w3.org/2000/svg',svg=document.getElementById('hype');
+const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);svg.appendChild(e);return e;};
+const d='M20,270 C80,262 125,40 175,40 C222,40 245,236 310,240 C370,244 430,190 490,176 C550,164 600,160 645,160';
+const path=mk('path',{d,fill:'none','stroke-width':4,style:'stroke:var(--series-1)'});
+const L=path.getTotalLength();
+const phases=[[20,'技術萌芽期'],[125,'期望膨脹高峰'],[255,'幻滅低谷'],[390,'復甦爬升期'],[555,'生產力高原']];
+phases.forEach(([x,t],i)=>{if(i)mk('line',{x1:x-8,y1:20,x2:x-8,y2:282,'stroke-dasharray':'3 4',style:'stroke:var(--line)'});const e=mk('text',{x:x,y:302,'font-size':12,style:'fill:var(--text-secondary)'});e.textContent=t;});
+const at=X=>{let lo=0,hi=L*0.5;if(X>175){lo=L*0.25;hi=L;}for(let i=0;i<40;i++){const m=(lo+hi)/2;path.getPointAtLength(m).x<X?lo=m:hi=m;}return path.getPointAtLength(lo);};
+const pts=[
+ [100,'通用人工智慧 (>10年)',8,4,'start'],
+ [140,'主權 AI',-8,0,'end'],
+ [158,'AI 工程',-8,-6,'end'],
+ [196,'AI 代理',8,-4,'start'],
+ [214,'多模態 AI',8,6,'start'],
+ [262,'基礎模型',-8,0,'end'],
+ [288,'合成資料',-6,22,'end'],
+ [314,'生成式 AI (<2年)',4,24,'start'],
+ [345,'邊緣 AI (<2年)',4,-14,'start'],
+ [470,'知識圖譜',0,-14,'middle']];
+pts.forEach(([X,t,dx,dy,an])=>{const p=at(X);const hl=t.startsWith('生成式');mk('circle',{cx:p.x,cy:p.y,r:hl?7:5,style:'fill:'+(hl?'var(--warning)':'var(--text-primary)')+';stroke:var(--surface-1)','stroke-width':2});const e=mk('text',{x:p.x+dx,y:p.y+dy,'text-anchor':an,'font-size':12,'font-weight':hl?700:400,style:'fill:'+(hl?'var(--warning)':'var(--text-primary)')});e.textContent=t;});
+const y=mk('text',{x:16,y:16,'font-size':11,style:'fill:var(--text-muted)'});y.textContent='期望 ↑';
+const x=mk('text',{x:645,y:318,'font-size':11,'text-anchor':'end',style:'fill:var(--text-muted)'});x.textContent='時間 →';
+})();
 document.getElementById('themeBtn').addEventListener('click',()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='light'?'dark':'light';});
 </script>
 </body>
